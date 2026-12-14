@@ -1,0 +1,11 @@
+bin/
+*.dcu
+*.exe
+*.local
+*.identcache
+*.stat
+__history/
+__recovery/
+*.dsk
+*.res
+*.dproj
