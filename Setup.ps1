@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $folder = Join-Path $env:LOCALAPPDATA 'Programs\MacKeyboardDE'
 $exe = Join-Path $folder 'MacKeyboard.exe'
-$link = Join-Path ([Environment]::GetFolderPath('Programs')) 'MacKeyboard DE.lnk'
+$link = Join-Path ([Environment]::GetFolderPath('Programs')) 'MacKeyboard.lnk'
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (Get-Process MacKeyboard -ErrorAction SilentlyContinue) {
     throw 'Bitte MacKeyboard zuerst im Infobereich beenden.'
@@ -32,5 +32,12 @@ foreach ($name in 'MacKeyboard.exe','LICENSE','README.md','Setup.ps1') {
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
 $shortcut.TargetPath = $exe
 $shortcut.WorkingDirectory = $folder
+$shortcut.IconLocation = "$exe,0"
 $shortcut.Save()
-Write-Output 'Installiert. Im Startmenü MacKeyboard DE öffnen.'
+$old = Join-Path ([Environment]::GetFolderPath('Programs')) 'MacKeyboard DE.lnk'
+if (Test-Path -LiteralPath $old) {
+    $previous = (New-Object -ComObject WScript.Shell).CreateShortcut($old)
+    if ($previous.TargetPath -eq $exe) { Remove-Item -LiteralPath $old }
+}
+Write-Output 'Installiert. Im Startmenü MacKeyboard öffnen.'
+

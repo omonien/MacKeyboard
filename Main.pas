@@ -5,14 +5,20 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.Classes, System.SysUtils,
   System.Win.Registry, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls,
-  Vcl.Menus, Vcl.Graphics, Keyboard;
+  Vcl.Menus, Vcl.Graphics, Keyboard, Layouts, Vcl.Dialogs;
 
 type
   TKeyboardForm = class(TForm)
   private
     Tray: TTrayIcon;
     ToggleItem: TMenuItem;
-    Profile: TComboBox;
+    Profile, LayoutBox: TComboBox;
+    Bindings: TBindings;
+    procedure Wizard(Sender: TObject);
+    procedure About(Sender: TObject);
+    function Section: string;
+    procedure DisplayBindings;
+  private
     EnabledBox, Startup: TCheckBox;
     Status: TLabel;
     Choices: array[1..Length(KeysDE)] of TCheckBox;
@@ -45,8 +51,8 @@ var
   Menu: TPopupMenu;
   R: TRegistry;
   Test: TEdit;
-  Images: TImageList;
-  SelfBitmap: TBitmap;
+
+
   function Check(const S: string; X,Y,W: Integer): TCheckBox;
   begin
     Result := TCheckBox.Create(Self);
@@ -61,33 +67,34 @@ var
     Result.OnClick := Handler;
     Menu.Items.Add(Result);
   end;
-  procedure Button(const S: string; X,W: Integer; Handler: TNotifyEvent);
+  procedure Button(const S: string; X,W: Integer; Handler: TNotifyEvent; Y: Integer = 466; ID: Integer = 0);
   var B: TButton;
   begin
     B := TButton.Create(Self);
     B.Parent := Self;
-    B.SetBounds(X,410,W,36);
+    B.SetBounds(X,Y,W,36);
+    B.Tag := ID;
     B.Caption := S;
     B.OnClick := Handler;
   end;
 begin
   inherited CreateNew(AOwner);
   Receiver := AllocateHWnd(Receive);
-  Caption := 'MacKeyboard for Windows   0.6.0';
+  Caption := 'MacKeyboard for Windows   0.7.0';
   BorderStyle := bsSingle;
   BorderIcons := [biSystemMenu,biMinimize];
   Position := poScreenCenter;
   Font.Name := 'Segoe UI';
   Font.Size := 10;
   ClientWidth := 540;
-  ClientHeight := 466;
+  ClientHeight := 548;
   with TLabel.Create(Self) do
   begin
     Parent := Self;
     SetBounds(24,16,480,34);
     Font.Size := 16;
     Font.Style := [fsBold];
-    Caption := 'Deutsche Apple-Tastatur';
+    Caption := 'Apple-Tastatur';
   end;
   Profile := TComboBox.Create(Self);
   Profile.Parent := Self;
@@ -96,28 +103,46 @@ begin
   Profile.Items.Add('RustDesk');
   Profile.Items.Add('Parallels');
   Profile.ItemIndex := 0;
+  LayoutBox := TComboBox.Create(Self);
+  LayoutBox.Parent := Self;
+  LayoutBox.Style := csDropDownList;
+  LayoutBox.SetBounds(24,111,215,30);
+  LayoutBox.Items.Add('Deutsch · QWERTZ');
+  LayoutBox.Items.Add('US · QWERTY');
+  LayoutBox.Items.Add('QWERTY · Eigene');
+  LayoutBox.Items.Add('AZERTY · Eigene');
+  LayoutBox.Items.Add('Weitere · Eigene');
+  LayoutBox.ItemIndex := 0;
+  Button('Erkennen',255,122,Wizard,107);
+  Button('Anlernen',387,129,Wizard,107,1);
   EnabledBox := Check('Alt-Kürzel systemweit aktiv',260,64,260);
   for I := 1 to Length(KeysDE) do
   begin
     Choices[I] := Check('Option + '+KeysDE[I]+'   →   '+Symbols[I],
-      24+((I-1) div 5)*236,110+((I-1) mod 5)*30,230);
+      24+((I-1) div 5)*246,166+((I-1) mod 5)*30,230);
     if I = ShiftIndex then Choices[I].Caption := 'Option + Shift + 7   →   \';
     Choices[I].OnClick := RefreshKeys;
   end;
   Test := TEdit.Create(Self);
   Test.Parent := Self;
-  Test.SetBounds(24,271,492,32);
-  Test.TextHint := 'Hier testen: Option halten und 8 9 5 6 drücken';
+  Test.SetBounds(24,327,492,32);
+  Test.TextHint := 'Hier die gewählten Kürzel testen';
   Status := TLabel.Create(Self);
   Status.Parent := Self;
   Status.AutoSize := False;
   Status.WordWrap := True;
-  Status.SetBounds(24,311,492,49);
-  Startup := Check('Bei Windows-Anmeldung im Infobereich starten',24,365,492);
+  Status.SetBounds(24,367,492,49);
+  Startup := Check('Bei Windows-Anmeldung im Infobereich starten',24,421,492);
   R := TRegistry.Create(KEY_READ);
   try
     if R.OpenKeyReadOnly(Settings) and R.ValueExists('Profile') then
       if R.ReadInteger('Profile') = 1 then Profile.ItemIndex := 1;
+    R.CloseKey;
+    if R.OpenKeyReadOnly(Settings) and R.ValueExists('Layout') then
+    begin
+      I := R.ReadInteger('Layout');
+      if (I >= 0) and (I < LayoutBox.Items.Count) then LayoutBox.ItemIndex := I;
+    end;
     R.CloseKey;
     Startup.Checked := R.OpenKeyReadOnly(RunKey) and R.ValueExists(AppKey);
   finally
@@ -126,42 +151,138 @@ begin
   Startup.OnClick := ChangeStartup;
   Button('Beenden',24,116,Finish);
   Button('In den Infobereich',315,201,HideWindow);
+  Button('Über …',151,115,About);
+  with TLabel.Create(Self) do
+  begin
+    Parent := Self;
+    SetBounds(24,514,490,24);
+    Font.Color := clGrayText;
+    Caption := 'Developer Experts, LLC   ·   MIT License   ·   Made with Delphi';
+  end;
   Menu := TPopupMenu.Create(Self);
   Item('Einstellungen',Restore);
+  Item('Über MacKeyboard',About);
   ToggleItem := Item('Aktiv',Toggle);
   Item('Beenden',Finish);
   Tray := TTrayIcon.Create(Self);
-  Images := TImageList.Create(Self);
-  Images.Width := 32;
-  Images.Height := 32;
-  SelfBitmap := TBitmap.Create;
-  with SelfBitmap do
-  try
-    SetSize(32,32);
-    Canvas.Brush.Color := $00845716;
-    Canvas.FillRect(Rect(0,0,32,32));
-    Canvas.Pen.Color := clWhite;
-    Canvas.Pen.Width := 3;
-    Canvas.MoveTo(4,8);
-    Canvas.LineTo(10,8);
-    Canvas.LineTo(21,24);
-    Canvas.LineTo(29,24);
-    Canvas.MoveTo(17,8);
-    Canvas.LineTo(29,8);
-
-    Images.Add(SelfBitmap,nil);
-    Images.GetIcon(0,Tray.Icon);
-  finally
-    Free;
-  end;
+  Application.Icon.Handle := LoadIcon(HInstance, 'MAINICON');
+  Tray.Icon.Assign(Application.Icon);
   Icon.Assign(Tray.Icon);
   Tray.PopupMenu := Menu;
   Tray.OnDblClick := Restore;
   Tray.Visible := not FindCmdLineSwitch('test');
   OnClose := Closing;
+  LayoutBox.OnChange := ReadProfile;
   Profile.OnChange := ReadProfile;
   EnabledBox.OnClick := RefreshKeys;
-  if not FindCmdLineSwitch('test') then ReadProfile(nil);
+  if not FindCmdLineSwitch('test') then ReadProfile(nil)
+  else
+  begin
+    if Tray.Icon.Empty then raise Exception.Create('Missing icon');
+    Bindings := DefaultBindings(0);
+    DisplayBindings;
+    if (Bindings[1] <> Ord('L')) or (Bindings[6] <> 311) then raise Exception.Create('German layout');
+    Bindings := DefaultBindings(1);
+    DisplayBindings;
+    if (Bindings[2] <> 306) or Choices[1].Enabled then raise Exception.Create('US layout');
+  end;
+end;
+
+function TKeyboardForm.Section: string;
+begin
+  Result := Settings+'\'+Profile.Text;
+  if LayoutBox.ItemIndex <> 0 then Result := Result+'\Layout'+IntToStr(LayoutBox.ItemIndex);
+end;
+
+procedure TKeyboardForm.About(Sender: TObject);
+var
+  D: TForm;
+  Image: TImage;
+  CloseButton: TButton;
+  procedure Line(const Text: string; Y, Size: Integer);
+  var L: TLabel;
+  begin
+    L := TLabel.Create(D);
+    L.Parent := D;
+    L.SetBounds(24,Y,392,25);
+    L.AutoSize := False;
+    L.Alignment := taCenter;
+    L.Font.Size := Size;
+    L.Caption := Text;
+  end;
+begin
+  D := TForm.CreateNew(Self);
+  try
+    D.Caption := 'Über MacKeyboard';
+    D.BorderStyle := bsDialog;
+    D.Position := poScreenCenter;
+    D.ClientWidth := 440;
+    D.ClientHeight := 348;
+    D.Font.Name := 'Segoe UI';
+    Image := TImage.Create(D);
+    Image.Parent := D;
+    Image.SetBounds(196,20,48,48);
+    Image.Stretch := True;
+    Image.Picture.Icon.Assign(Tray.Icon);
+    Line('MacKeyboard for Windows',80,14);
+    Line('Version 0.7.0   ·   Developer Experts, LLC',116,10);
+    Line('Copyright © 2026 Olaf Monien',147,10);
+    Line('MIT License   ·   Lizenztext in LICENSE',173,10);
+    Line('github.com/omonien/MacKeyboard',205,10);
+    Line('Made with Delphi',240,9);
+    CloseButton := TButton.Create(D);
+    CloseButton.Parent := D;
+    CloseButton.SetBounds(150,282,140,38);
+    CloseButton.Caption := 'Schließen';
+    CloseButton.Cancel := True;
+    CloseButton.Default := True;
+    CloseButton.ModalResult := mrOk;
+    D.ShowModal;
+  finally
+    D.Free;
+  end;
+end;
+
+procedure TKeyboardForm.DisplayBindings;
+var I: Integer;
+begin
+  for I := Low(Bindings) to High(Bindings) do
+  begin
+    Choices[I].Enabled := Bindings[I] <> 0;
+    Choices[I].Caption := KeyName(Bindings[I])+'  →  '+Symbols[I];
+  end;
+
+end;
+
+procedure TKeyboardForm.Wizard(Sender: TObject);
+var D: TLayoutDialog; I: Integer; Detect: Boolean;
+begin
+  Detect := TComponent(Sender).Tag = 0;
+  for I := Low(Bindings) to High(Bindings) do UnregisterHotKey(Receiver,I);
+  D := TLayoutDialog.CreateNew(Self);
+  try
+    if not D.Execute(Detect) then Exit;
+    if Detect then
+    begin
+      LayoutBox.ItemIndex := D.Suggestion;
+      ReadProfile(Sender);
+    end
+    else
+    begin
+      Bindings := D.Data;
+      Updating := True;
+      try
+        for I := Low(Bindings) to High(Bindings) do Choices[I].Checked := True;
+      finally
+        Updating := False;
+      end;
+      DisplayBindings;
+      RefreshKeys(Sender);
+    end;
+  finally
+    D.Free;
+    RefreshKeys(nil);
+  end;
 end;
 
 procedure TKeyboardForm.ReadProfile(Sender: TObject);
@@ -170,10 +291,13 @@ begin
   Updating := True;
   R := TRegistry.Create(KEY_READ);
   try
-    EnabledBox.Checked := False;
+    EnabledBox.Checked := True;
+    Bindings := DefaultBindings(LayoutBox.ItemIndex);
     for I := 1 to Length(KeysDE) do Choices[I].Checked := True;
-    if R.OpenKeyReadOnly(Settings+'\'+Profile.Text) then
+    if R.OpenKeyReadOnly(Section) then
     begin
+      for I := Low(Bindings) to High(Bindings) do
+        if R.ValueExists('Key'+IntToStr(I)) then Bindings[I] := R.ReadInteger('Key'+IntToStr(I));
       if R.ValueExists('Active') then EnabledBox.Checked := R.ReadBool('Active');
       for I := 1 to Length(KeysDE) do
         if R.ValueExists(IntToStr(I)) then Choices[I].Checked := R.ReadBool(IntToStr(I));
@@ -182,6 +306,7 @@ begin
     R.Free;
     Updating := False;
   end;
+  DisplayBindings;
   RefreshKeys(Sender);
 end;
 
@@ -200,22 +325,28 @@ begin
     UnregisterHotKey(Receiver,I);
     if not (EnabledBox.Checked and Choices[I].Checked) then Continue;
     Mods := MOD_ALT;
-    if I = ShiftIndex then Mods := Mods or MOD_SHIFT;
-    if RegisterHotKey(Receiver,I,Mods,Ord(KeysDE[I])) then Inc(Count)
+    if Bindings[I] = 0 then Continue;
+    if Bindings[I] and $100 <> 0 then Mods := Mods or MOD_SHIFT;
+    if RegisterHotKey(Receiver,I,Mods,Bindings[I] and 255) then Inc(Count)
     else Missing := Missing+' '+Symbols[I];
   end;
   ToggleItem.Checked := EnabledBox.Checked;
   if EnabledBox.Checked then Status.Caption := Format('%d Kürzel aktiv.',[Count])
   else Status.Caption := 'Pausiert. Windows verwendet die normale Belegung.';
   if Missing <> '' then Status.Caption := Status.Caption+' Bereits belegt:'+Missing;
+  if EnabledBox.Checked and (Count = 0) and (Missing = '') then
+    Status.Caption := 'Keine Kürzel aktiv. Anlernen wählen oder Haken setzen.';
   Tray.Hint := 'MacKeyboard · '+Profile.Text+' · '+Status.Caption;
   if Sender = nil then Exit;
   R := TRegistry.Create;
   try
     if not R.OpenKey(Settings,True) then RaiseLastOSError;
+    R.WriteInteger('Layout',LayoutBox.ItemIndex);
     R.WriteInteger('Profile',Profile.ItemIndex);
     R.CloseKey;
-    if not R.OpenKey(Settings+'\'+Profile.Text,True) then RaiseLastOSError;
+    if not R.OpenKey(Section,True) then RaiseLastOSError;
+    for I := Low(Bindings) to High(Bindings) do
+      R.WriteInteger('Key'+IntToStr(I),Bindings[I]);
     R.WriteBool('Active',EnabledBox.Checked);
     for I := 1 to Length(KeysDE) do R.WriteBool(IntToStr(I),Choices[I].Checked);
   finally
@@ -233,7 +364,7 @@ begin
   end;
   I := Msg.WParam;
   if (I < 1) or (I > Length(KeysDE)) then Exit;
-  if EnabledBox.Checked and Choices[I].Checked and not EmitSymbol(Symbols[I]) then
+  if EnabledBox.Checked and (Bindings[I] <> 0) and Choices[I].Checked and not EmitSymbol(Symbols[I]) then
     Status.Caption := 'SendInput fehlgeschlagen. Berechtigungen der Ziel-App prüfen.';
 end;
 
@@ -274,7 +405,8 @@ end;
 
 procedure TKeyboardForm.Closing(Sender: TObject; var Action: TCloseAction);
 begin
-  Action := caHide;
+  Action := caNone;
+  Hide;
 end;
 
 destructor TKeyboardForm.Destroy;
@@ -288,4 +420,7 @@ begin
   inherited;
 end;
 end.
+
+
+
 

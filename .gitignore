@@ -9,3 +9,4 @@ __recovery/
 *.dsk
 *.res
 *.dproj
+!Brand.res

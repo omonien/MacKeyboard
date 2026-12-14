@@ -1,8 +1,9 @@
 ﻿program MacKeyboard;
+{$R Brand.res}
 
 uses
   Winapi.Windows, Vcl.Forms, System.SysUtils,
-  Keyboard in 'Keyboard.pas', Main in 'Main.pas';
+  Layouts in 'Layouts.pas', Keyboard in 'Keyboard.pas', Main in 'Main.pas';
 
 var
   Window: TKeyboardForm;
@@ -10,10 +11,13 @@ var
 begin
   if FindCmdLineSwitch('test') then
   begin
+    if (Family(30,44) <> 0) or (Family(30,21) <> 1) or (Family(16,21) <> 3) or (Family(0,0) <> 4) then Halt(3);
     if SelfTest <> 0 then Halt(1);
     try
       Application.Initialize;
       Window := TKeyboardForm.Create(nil);
+      Window.Close;
+      if Application.Terminated or Window.Visible then Halt(4);
       Window.Free;
     except
       Halt(2);
@@ -33,4 +37,6 @@ begin
   Application.Run;
   CloseHandle(Lock);
 end.
+
+
 

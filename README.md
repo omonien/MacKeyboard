@@ -1,77 +1,91 @@
 # MacKeyboard for Windows
 
-**Auf der deutschen Mac-Tastatur programmieren, auch wenn der Editor unter Windows läuft.**
+**Use familiar Apple Option shortcuts on Windows 11.** MacKeyboard is a small tray app for people who work on a Mac and type into a Windows machine through RustDesk or Parallels.
 
-Halte **⌥ Option** gedrückt und tippe **8 9 5 6**. Im Windows-Editor sollte direkt **`{}[]`** erscheinen. MacKeyboard übersetzt dafür die Alt-Kürzel, die etwa RustDesk im Zuordnungsmodus an Windows sendet.
+[Download for Windows x64](https://github.com/omonien/MacKeyboard/releases/latest) · [Layout setup](#choose-your-layout) · [Shortcut table](#shortcuts) · [MIT license](LICENSE)
 
-[Release herunterladen](https://github.com/omonien/MacKeyboard/releases/latest) · [Belegung](#belegung) · [Selbst bauen](#selbst-bauen) · [MIT-Lizenz](LICENSE)
+On a German Apple keyboard, hold **⌥ Option** and press **8 9 5 6**. You should see `{}[]` immediately, without releasing Option between keys.
 
-## In einer Minute startklar
+## Quick start
 
-1. Lade **MacKeyboard-0.6.0-Win64.zip** aus den Release-Assets herunter und entpacke es auf dem **Windows-Zielrechner**. Beende ältere Testversionen.
-2. Starte **MacKeyboard.exe**. Die App ist unsigniert. Du brauchst weder Administratorrechte noch eine Delphi-Installation.
-3. Wähle **RustDesk** oder **Parallels**. Aktiviere **Alt-Kürzel systemweit aktiv**. Beim ersten Start sind beide Profile pausiert.
-4. Teste im Eingabefeld zuerst **⌥ L**, dann **⌥ 8 9 5 6**. Das Ergebnis sollte `@{}[]` sein.
-5. Schließe das Fenster mit **X**. Die App bleibt im Infobereich neben der Uhr. Doppelklick auf das Option-Symbol öffnet die Einstellungen. Rechtsklick bietet **Aktiv** und **Beenden**.
+1. Download **MacKeyboard-0.7.0-Win64.zip** from the release assets and extract it **on the Windows machine**. Quit any earlier version from its tray menu.
+2. Run **MacKeyboard.exe**. The app is unsigned. No administrator account or development tools are required.
+3. Choose **RustDesk** or **Parallels**. The interface is currently in German. Select the keyboard layout below the connection profile.
+4. Type in the test field. New profiles start with **Alt-Kürzel systemweit aktiv** checked. Existing preferences are preserved.
+5. Click **X** to hide the window. Double-click the Option icon near the clock to reopen it. Right-click for **Aktiv** (toggle shortcuts), **Über MacKeyboard** (About) or **Beenden** (quit).
 
-> Die Kürzel gelten für alle Anwendungen der Sitzung. Wenn etwa Alt+E in deiner IDE ein Menü öffnen soll, entferne den Haken bei Option + E. Schon anderweitig registrierte Kürzel zeigt die App als belegt an.
+> Enabled shortcuts apply across Windows. If Alt+E normally opens a menu you use, uncheck that row. The status line lists any shortcuts that another app has already reserved.
 
-## Belegung
+## Choose your layout
 
-| Deutsche Apple-Tastatur | Ausgabe |
+**Erkennen** (detect) asks you to press the keys **labelled A and Y** without modifiers. It uses the two positions received by Windows to suggest QWERTZ, QWERTY or AZERTY. Confirm with **Übernehmen** or cancel with **Abbrechen**. A remote session may translate keys. Two positions cannot identify a country, Apple hardware model or macOS input source.
+
+| Selection | Starting behavior |
+| --- | --- |
+| Deutsch · QWERTZ | German Apple shortcuts listed below |
+| US · QWERTY | Option + Shift + 2 for the euro sign. Use the US Windows keyboard layout for normal punctuation. |
+| QWERTY · Eigene | Custom slot for other QWERTY layouts |
+| AZERTY · Eigene | Custom slot for AZERTY layouts |
+| Weitere · Eigene | Custom slot for other keyboards |
+
+Choose **Anlernen** (learn) to create a mapping for any of the slots. Press the desired Option shortcut for each displayed symbol. Use **Überspringen** to leave that symbol to Windows. **Speichern** replaces the selected slot's mappings for this connection profile. Cancel to keep them unchanged.
+
+The wizard accepts left Alt with a letter, number or supported punctuation key, optionally with Shift. It rejects duplicate assignments. If you skip an entry, the disabled row marked **Windows** means the app leaves that character alone. It does not change the underlying Windows keyboard layout.
+
+## Shortcuts
+
+The German preset provides ten combinations for nine programming characters.
+
+| Apple keyboard | Output |
 | --- | :---: |
 | ⌥ L | `@` |
 | ⌥ E | `€` |
-| ⌥ 5 und ⌥ 6 | `[` und `]` |
-| ⌥ 8 und ⌥ 9 | `{` und `}` |
+| ⌥ 5 and ⌥ 6 | `[` and `]` |
+| ⌥ 8 and ⌥ 9 | `{` and `}` |
 | ⌥ 7 | &#124; |
-| ⌥ ⇧ 7 oder ⌥ 0 | `\` |
+| ⌥ ⇧ 7 or ⌥ 0 | `\` |
 | ⌥ N | `~` |
 
-Die Tilde erscheint direkt. Eine anschließende Leertaste fügt ein Leerzeichen ein. Falls die Verbindung Umschalt+7 verschluckt, verwende **⌥ 0** für den Backslash.
+The tilde appears immediately. Pressing Space afterwards adds a space. Try **⌥ 0** if your connection intercepts **⌥ ⇧ 7**.
 
-## RustDesk und Parallels
+## Connection tips
 
-**RustDesk** · Verwende den Zuordnungsmodus und die linke Option-Taste. Die App erwartet linkes Alt unter Windows. Im Übersetzungsmodus kann bereits das fertige Zeichen ankommen.
+- **RustDesk** — Select Map mode and use left Option. Windows must receive Alt and the second key. Translate mode may already deliver the final character.
+- **Parallels** — If Parallels Tools already provides the correct Apple layout, turn off conflicting shortcuts. You can pause the entire profile with the **Aktiv** tray item.
+- **No output** — Try a regular Windows editor first. Elevated applications may reject input. Shortcuts intercepted by macOS or the remote client cannot be learned on Windows.
 
-**Parallels** · Teste zuerst ohne aktive Kürzel. Wenn das Apple-Layout der Parallels Tools die richtigen Zeichen liefert, lass das Profil pausiert. Aktiviere nur fehlende Kürzel, sofern Option als Alt ankommt.
+Profiles are selected manually. Each connection and layout pair has its own settings. The app handles the nine symbols above. It cannot reproduce a full macOS input source, Command shortcuts or dead-key composition.
 
-Beide Profile speichern unabhängig, welche der zehn Kombinationen aktiv sind. Du wechselst sie von Hand. Die App erkennt keine Verbindung automatisch. Version 0.6 unterstützt neun Zeichen. Ein vollständiges macOS-Layout, frei definierbare Zeichen und Command-Kürzel sind noch offen.
+## Install, update or remove
 
-## Installation und Updates
-
-Du kannst die EXE direkt im entpackten Ordner verwenden. Für einen festen Speicherort und einen Startmenüeintrag öffne PowerShell im entpackten Release-Ordner und führe den folgenden Befehl aus, sofern deine Skriptrichtlinie dies erlaubt.
+For portable use, keep the extracted folder. For a Start menu entry and a fixed installation path, open PowerShell in the extracted release folder and run the following command if your script policy permits it.
 
 ```powershell
 .\Setup.ps1
 ```
 
-Die Installation liegt unter `%LOCALAPPDATA%\Programs\MacKeyboardDE`. Für ein Update beende die App über das Tray-Menü und wiederhole den Befehl im neuen Release-Ordner. Aktiviere den optionalen Autostart erst am endgültigen Speicherort.
+The installer copies the app to `%LOCALAPPDATA%\Programs\MacKeyboardDE`. Open **MacKeyboard** from Start. To update, quit the previous version and run the script from the new extracted folder. Enable optional sign-in startup only from the final installation location.
 
-Zur Deinstallation beende die App und führe im entpackten Release-Ordner folgenden Befehl aus.
+To remove the installed copy, quit the app and run this command from the extracted release folder.
 
 ```powershell
 .\Setup.ps1 -Uninstall
 ```
 
-Bei portabler Nutzung deaktiviere zuerst den Autostart, beende die App und lösche den entpackten Ordner. Profile bleiben unter `HKCU\Software\MacKeyboardDE` erhalten. Der Autostart verwendet den Wert `MacKeyboardDE` im Run-Schlüssel des aktuellen Benutzers.
+For a portable copy, disable startup, quit and remove the folder. Preferences remain under `HKCU\Software\MacKeyboardDE`. Startup uses the current user's Run value named `MacKeyboardDE`.
 
-## Wenn etwas fehlt
+## Privacy and implementation
 
-- **Keine Ausgabe** – Überprüfe das aktive Profil, die einzelnen Haken und die Statuszeile. Teste in einem normalen Windows-Editor. Windows kann Eingaben in Anwendungen mit höheren Rechten blockieren.
-- **Ein Menü öffnet sich** – Prüfe, ob die Verbindung die linke Option-Taste als Alt überträgt und ob eine andere Anwendung das Kürzel reserviert.
-- **Doppelte Zeichen** – Beende ältere Versionen und deaktiviere überlappende Zuordnungen in der VM.
+The app registers selected shortcuts with RegisterHotKey. It sends Unicode input in one SendInput batch, temporarily releasing and restoring left Alt. The setup wizard reads key events only while its dialog is active. The app keeps the chosen mappings locally. It does not log typed text or use a network connection.
 
-## Selbst bauen
+## Build and test
 
-Delphi 12 Athens mit VCL und Win64-Compiler. Öffne `MacKeyboard.dpr` in der IDE und wähle Win64 oder starte im Repository PowerShell.
+Use Delphi 12 Athens with VCL and the Win64 compiler. Open `MacKeyboard.dpr` and select Win64, or run `.\build.ps1` from the repository. Pass `-Studio` to specify another installation directory. The checked-in icon resource can be regenerated with `brcc32 Brand.rc`.
 
-```powershell
-.\build.ps1
-```
+The Delphi Forge can build the same DPR in dcc mode with BDS 23.0, Win64 and Release. Run the executable with `-test` for a local self-test without injecting keystrokes. Exit code 0 means success. Codes 1–4 indicate input sequence, form or preset initialization, layout detection or close behavior failures.
 
-Mit `-Studio` kannst du den RAD-Studio-Installationsordner angeben. Das Skript erzeugt `bin\MacKeyboard.exe` und führt den Selbsttest aus. The Delphi Forge kann dasselbe Projekt im Modus `dcc` mit BDS 23.0, Win64 und Release bauen. Starte das Artefakt mit `-test`. Exitcode 0 bedeutet Erfolg, 1 einen Fehler in den Eingabesequenzen und 2 einen Fehler beim Erstellen des Fensters. Der Test sendet keine Tastendrücke.
+The release was built and self-tested on Windows x64. Please verify actual typing and modifier handling in your particular remote session.
 
-**Technik** · `Main.pas` registriert ausgewählte Kürzel über RegisterHotKey. `Keyboard.pas` erzeugt eine zusammenhängende SendInput-Sequenz, die linkes Alt kurz löst, das Unicode-Zeichen einfügt und Alt wiederherstellt. Die App protokolliert keine Eingaben und benötigt keine Netzwerkverbindung.
+---
 
-**Teststand** · Die Soforteingabe des Vorläufers wurde über RustDesk mit gedrückter Option-Taste bestätigt. Die Delphi-Portierung wurde automatisiert geprüft. Praxistests der neuen EXE über RustDesk und Parallels stehen aus.
+Developer Experts, LLC · [MIT license](LICENSE) · Built with Delphi
