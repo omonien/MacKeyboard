@@ -3,7 +3,7 @@
 interface
 
 uses Winapi.Windows, Winapi.Messages, System.Classes, System.SysUtils,
-  Vcl.Forms, Vcl.StdCtrls, Vcl.Controls, Vcl.Dialogs, Keyboard;
+  Vcl.Forms, Vcl.StdCtrls, Vcl.Controls, Vcl.Dialogs, Keyboard, Language;
 
 type
   TBindings = array[1..Length(Symbols)] of Integer;
@@ -65,16 +65,16 @@ begin
   Inc(Step);
   if Step > High(Data) then
   begin
-    Prompt.Caption := 'Zuordnungen übernehmen?';
-    Detail.Caption := 'Mit Speichern ersetzt du die bisherigen Kürzel für diese Auswahl.';
+    Prompt.Caption := L('Zuordnungen übernehmen?','Save these shortcuts?');
+    Detail.Caption := L('Mit Speichern ersetzt du die bisherigen Kürzel für diese Auswahl.','Saving replaces the shortcuts for this profile and layout.');
     Skip.Visible := False;
     Accept.Visible := True;
     Exit;
   end;
-  Prompt.Caption := 'Kürzel für   '+Symbols[Step];
-  Detail.Caption := Format('%d / %d    Drücke Option mit der gewünschten Taste, ggf. mit Shift. '+
-    'Bei normalen Windows-Zeichen überspringen. Übrig bleibt dann keine Zuordnung.',[Step,High(Data)]);
-  if Step = 10 then Detail.Caption := 'Optionales zweites Kürzel für den Backslash.';
+  Prompt.Caption := L('Kürzel für   ','Shortcut for   ')+Symbols[Step];
+  Detail.Caption := Format(L('%d / %d    Drücke Option mit der gewünschten Taste, ggf. mit Shift. ','%d / %d    Press Option with the desired key. Add Shift if needed. ')+
+    L('Bei normalen Windows-Zeichen überspringen. Übrig bleibt dann keine Zuordnung.','Skip to leave the character to Windows.'),[Step,High(Data)]);
+  if Step = 10 then Detail.Caption := L('Optionales zweites Kürzel für den Backslash.','Optional second shortcut for the backslash.');
 end;
 
 procedure TLayoutDialog.Capture(var M: TMsg; var Handled: Boolean);
@@ -95,32 +95,32 @@ begin
     begin
       ScanA := Scan;
       Inc(Step);
-      Prompt.Caption := 'Drücke die Taste mit der Aufschrift Y';
+      Prompt.Caption := L('Drücke die Taste mit der Aufschrift Y','Press the key labeled Y');
       Exit;
     end;
     Suggestion := Family(ScanA,Scan);
     case Suggestion of
-      0: Prompt.Caption := 'QWERTZ · Vorschlag Deutsch';
-      1: Prompt.Caption := 'QWERTY · Vorschlag US';
-      3: Prompt.Caption := 'AZERTY · Eigene Zuordnung';
-      else Prompt.Caption := 'Keine eindeutige Erkennung';
+      0: Prompt.Caption := L('QWERTZ · Vorschlag Deutsch','QWERTZ · Suggested layout: German');
+      1: Prompt.Caption := L('QWERTY · Vorschlag US','QWERTY · Suggested layout: US');
+      3: Prompt.Caption := L('AZERTY · Eigene Zuordnung','AZERTY · Custom mapping');
+      else Prompt.Caption := L('Keine eindeutige Erkennung','Layout not recognized');
     end;
-    Detail.Caption := Format('Scancodes A = %.2x, Y = %.2x. Land und Mac-Eingabequelle sind damit nicht eindeutig. '+
-      'Übernimm den Vorschlag nur, wenn er passt.',[ScanA,Scan]);
+    Detail.Caption := Format(L('Scancodes A = %.2x, Y = %.2x. Land und Mac-Eingabequelle sind damit nicht eindeutig. ','Scan codes A = %.2x, Y = %.2x. These cannot identify your country or Mac input source. ')+
+      L('Übernimm den Vorschlag nur, wenn er passt.','Apply the suggestion only if it matches your keyboard.'),[ScanA,Scan]);
     Accept.Visible := True;
     Exit;
   end;
   if (GetKeyState(VK_MENU)>=0) or (GetKeyState(VK_CONTROL)<0) or
     not ((VK in [48..57,65..90,186..192,219..223,226])) then
   begin
-    Detail.Caption := 'Benötigt wird linkes Alt mit Buchstabe, Ziffer oder Satzzeichen. Sonst überspringen.';
+    Detail.Caption := L('Benötigt wird linkes Alt mit Buchstabe, Ziffer oder Satzzeichen. Sonst überspringen.','Use left Alt with a letter, digit or punctuation key, or skip this step.');
     Exit;
   end;
   if GetKeyState(VK_SHIFT)<0 then VK := VK or $100;
   for I := 1 to Step-1 do
     if Data[I] = VK then
     begin
-      Detail.Caption := 'Bereits für '+Symbols[I]+' belegt. Andere Kombination wählen.';
+      Detail.Caption := L('Bereits für ','Already assigned to ')+Symbols[I]+L(' belegt. Andere Kombination wählen.','. Choose another combination.');
       Exit;
     end;
   Data[Step] := VK;
@@ -144,7 +144,7 @@ begin
   Font.Size := 10;
   ClientWidth := 540;
   ClientHeight := 220;
-  Caption := 'MacKeyboard · Einrichtung';
+  Caption := L('MacKeyboard · Einrichtung','MacKeyboard · Setup');
   Prompt := TLabel.Create(Self);
   Prompt.Parent := Self;
   Prompt.SetBounds(24,22,490,35);
@@ -154,17 +154,17 @@ begin
   Detail.AutoSize := False;
   Detail.WordWrap := True;
   Detail.SetBounds(24,67,490,85);
-  MakeButton('Abbrechen',24,mrCancel).Cancel := True;
-  Skip := MakeButton('Überspringen',365,mrNone);
+  MakeButton(L('Abbrechen','Cancel'),24,mrCancel).Cancel := True;
+  Skip := MakeButton(L('Überspringen','Skip'),365,mrNone);
   Skip.OnClick := Advance;
-  Accept := MakeButton('Speichern',365,mrOk);
+  Accept := MakeButton(L('Speichern','Save'),365,mrOk);
   Accept.Visible := False;
   if Detect then
   begin
     Skip.Visible := False;
-    Prompt.Caption := 'Drücke die Taste mit der Aufschrift A';
-    Detail.Caption := 'Ohne Umschalttaste oder Option. Der Test vergleicht die Positionen von A und Y.';
-    Accept.Caption := 'Übernehmen';
+    Prompt.Caption := L('Drücke die Taste mit der Aufschrift A','Press the key labeled A');
+    Detail.Caption := L('Ohne Umschalttaste oder Option. Der Test vergleicht die Positionen von A und Y.','Do not hold Shift or Option. This test compares the positions of A and Y.');
+    Accept.Caption := L('Übernehmen','Apply');
   end
   else Advance(nil);
   Previous := Application.OnMessage;
@@ -176,3 +176,5 @@ begin
   end;
 end;
 end.
+
+

@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.Classes, System.SysUtils,
   System.Win.Registry, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls,
-  Vcl.Menus, Vcl.Graphics, Keyboard, Layouts, Vcl.Dialogs;
+  Vcl.Menus, Vcl.Graphics, Keyboard, Layouts, Vcl.Dialogs, Language, Winapi.ShellAPI, Vcl.ComCtrls;
 
 type
   TKeyboardForm = class(TForm)
@@ -16,6 +16,7 @@ type
     Bindings: TBindings;
     procedure Wizard(Sender: TObject);
     procedure About(Sender: TObject);
+    procedure Visit(Sender: TObject; const Link: string; LinkType: TSysLinkType);
     function Section: string;
     procedure DisplayBindings;
   private
@@ -49,6 +50,8 @@ constructor TKeyboardForm.Create(AOwner: TComponent);
 var
   I: Integer;
   Menu: TPopupMenu;
+  Bar: TMainMenu;
+  Group: TMenuItem;
   R: TRegistry;
   Test: TEdit;
 
@@ -67,34 +70,48 @@ var
     Result.OnClick := Handler;
     Menu.Items.Add(Result);
   end;
-  procedure Button(const S: string; X,W: Integer; Handler: TNotifyEvent; Y: Integer = 466; ID: Integer = 0);
-  var B: TButton;
+  procedure Entry(const S: string; Handler: TNotifyEvent; ID: Integer = 0);
+  var E: TMenuItem;
   begin
-    B := TButton.Create(Self);
-    B.Parent := Self;
-    B.SetBounds(X,Y,W,36);
-    B.Tag := ID;
-    B.Caption := S;
-    B.OnClick := Handler;
+    E := TMenuItem.Create(Bar);
+    E.Caption := S;
+    E.OnClick := Handler;
+    E.Tag := ID;
+    if Assigned(Handler) then Group.Add(E)
+    else
+    begin
+      Bar.Items.Add(E);
+      Group := E;
+    end;
   end;
 begin
   inherited CreateNew(AOwner);
   Receiver := AllocateHWnd(Receive);
-  Caption := 'MacKeyboard for Windows   0.7.0';
+  Caption := 'MacKeyboard for Windows   0.8.0';
   BorderStyle := bsSingle;
   BorderIcons := [biSystemMenu,biMinimize];
   Position := poScreenCenter;
   Font.Name := 'Segoe UI';
   Font.Size := 10;
+  Bar := TMainMenu.Create(Self);
+  Entry(L('&Datei','&File'),nil);
+  Entry(L('In den Infobereich','Hide to tray'),HideWindow);
+  Entry(L('Beenden','Exit'),Finish);
+  Entry(L('&Tastatur','&Keyboard'),nil);
+  Entry(L('Layout erkennen …','Detect layout…'),Wizard);
+  Entry(L('Kürzel anlernen …','Learn shortcuts…'),Wizard,1);
+  Entry(L('&Hilfe','&Help'),nil);
+  Entry(L('Über MacKeyboard …','About MacKeyboard…'),About);
+  Self.Menu := Bar;
   ClientWidth := 540;
-  ClientHeight := 548;
+  ClientHeight := 491;
   with TLabel.Create(Self) do
   begin
     Parent := Self;
     SetBounds(24,16,480,34);
     Font.Size := 16;
     Font.Style := [fsBold];
-    Caption := 'Apple-Tastatur';
+    Caption := L('Apple-Tastatur','Apple keyboard');
   end;
   Profile := TComboBox.Create(Self);
   Profile.Parent := Self;
@@ -106,16 +123,14 @@ begin
   LayoutBox := TComboBox.Create(Self);
   LayoutBox.Parent := Self;
   LayoutBox.Style := csDropDownList;
-  LayoutBox.SetBounds(24,111,215,30);
-  LayoutBox.Items.Add('Deutsch · QWERTZ');
+  LayoutBox.SetBounds(24,111,492,30);
+  LayoutBox.Items.Add(L('Deutsch · QWERTZ','German · QWERTZ'));
   LayoutBox.Items.Add('US · QWERTY');
-  LayoutBox.Items.Add('QWERTY · Eigene');
-  LayoutBox.Items.Add('AZERTY · Eigene');
-  LayoutBox.Items.Add('Weitere · Eigene');
+  LayoutBox.Items.Add(L('QWERTY · Eigene','QWERTY · Custom'));
+  LayoutBox.Items.Add(L('AZERTY · Eigene','AZERTY · Custom'));
+  LayoutBox.Items.Add(L('Weitere · Eigene','Other · Custom'));
   LayoutBox.ItemIndex := 0;
-  Button('Erkennen',255,122,Wizard,107);
-  Button('Anlernen',387,129,Wizard,107,1);
-  EnabledBox := Check('Alt-Kürzel systemweit aktiv',260,64,260);
+  EnabledBox := Check(L('Alt-Kürzel systemweit aktiv','Enable Alt shortcuts system-wide'),260,64,260);
   for I := 1 to Length(KeysDE) do
   begin
     Choices[I] := Check('Option + '+KeysDE[I]+'   →   '+Symbols[I],
@@ -126,13 +141,13 @@ begin
   Test := TEdit.Create(Self);
   Test.Parent := Self;
   Test.SetBounds(24,327,492,32);
-  Test.TextHint := 'Hier die gewählten Kürzel testen';
+  Test.TextHint := L('Hier die gewählten Kürzel testen','Test your shortcuts here');
   Status := TLabel.Create(Self);
   Status.Parent := Self;
   Status.AutoSize := False;
   Status.WordWrap := True;
   Status.SetBounds(24,367,492,49);
-  Startup := Check('Bei Windows-Anmeldung im Infobereich starten',24,421,492);
+  Startup := Check(L('Bei Windows-Anmeldung im Infobereich starten','Start in the system tray when I sign in'),24,421,492);
   R := TRegistry.Create(KEY_READ);
   try
     if R.OpenKeyReadOnly(Settings) and R.ValueExists('Profile') then
@@ -149,21 +164,18 @@ begin
     R.Free;
   end;
   Startup.OnClick := ChangeStartup;
-  Button('Beenden',24,116,Finish);
-  Button('In den Infobereich',315,201,HideWindow);
-  Button('Über …',151,115,About);
-  with TLabel.Create(Self) do
+  with TStatusBar.Create(Self) do
   begin
     Parent := Self;
-    SetBounds(24,514,490,24);
-    Font.Color := clGrayText;
-    Caption := 'Developer Experts, LLC   ·   MIT License   ·   Made with Delphi';
+    SimplePanel := True;
+    SimpleText := 'Made with Delphi';
+    SizeGrip := False;
   end;
   Menu := TPopupMenu.Create(Self);
-  Item('Einstellungen',Restore);
-  Item('Über MacKeyboard',About);
-  ToggleItem := Item('Aktiv',Toggle);
-  Item('Beenden',Finish);
+  Item(L('Einstellungen','Settings'),Restore);
+  Item(L('Über MacKeyboard','About MacKeyboard'),About);
+  ToggleItem := Item(L('Aktiv','Enabled'),Toggle);
+  Item(L('Beenden','Exit'),Finish);
   Tray := TTrayIcon.Create(Self);
   Application.Icon.Handle := LoadIcon(HInstance, 'MAINICON');
   Tray.Icon.Assign(Application.Icon);
@@ -178,6 +190,8 @@ begin
   if not FindCmdLineSwitch('test') then ReadProfile(nil)
   else
   begin
+    About(nil);
+    if Bar.Items.Count <> 3 then raise Exception.Create('Menu setup');
     if Tray.Icon.Empty then raise Exception.Create('Missing icon');
     Bindings := DefaultBindings(0);
     DisplayBindings;
@@ -194,11 +208,29 @@ begin
   if LayoutBox.ItemIndex <> 0 then Result := Result+'\Layout'+IntToStr(LayoutBox.ItemIndex);
 end;
 
+procedure TKeyboardForm.Visit(Sender: TObject; const Link: string; LinkType: TSysLinkType);
+begin
+  if ShellExecute(Handle,'open',PChar(Link),nil,nil,SW_SHOWNORMAL) <= 32 then
+    ShowMessage(L('Link konnte nicht geöffnet werden.','Unable to open link.')+#13#10+Link);
+end;
+
 procedure TKeyboardForm.About(Sender: TObject);
 var
   D: TForm;
   Image: TImage;
   CloseButton: TButton;
+  procedure WebLink(const Title, URL: string; Y: Integer);
+  var Anchor: TLinkLabel;
+  begin
+    Anchor := TLinkLabel.Create(D);
+    Anchor.Parent := D;
+    Anchor.AutoSize := True;
+    Anchor.Caption := '<a href="'+URL+'">'+Title+'</a>';
+    Anchor.Top := Y;
+    Anchor.Left := (D.ClientWidth - Anchor.Width) div 2;
+    Anchor.TabStop := True;
+    Anchor.OnLinkClick := Visit;
+  end;
   procedure Line(const Text: string; Y, Size: Integer);
   var L: TLabel;
   begin
@@ -213,7 +245,7 @@ var
 begin
   D := TForm.CreateNew(Self);
   try
-    D.Caption := 'Über MacKeyboard';
+    D.Caption := L('Über MacKeyboard','About MacKeyboard');
     D.BorderStyle := bsDialog;
     D.Position := poScreenCenter;
     D.ClientWidth := 440;
@@ -225,19 +257,20 @@ begin
     Image.Stretch := True;
     Image.Picture.Icon.Assign(Tray.Icon);
     Line('MacKeyboard for Windows',80,14);
-    Line('Version 0.7.0   ·   Developer Experts, LLC',116,10);
-    Line('Copyright © 2026 Olaf Monien',147,10);
-    Line('MIT License   ·   Lizenztext in LICENSE',173,10);
-    Line('github.com/omonien/MacKeyboard',205,10);
-    Line('Made with Delphi',240,9);
+    Line('Version 0.8.0',109,10);
+    WebLink('Developer Experts, LLC','https://www.developer-experts.net/',138);
+    Line('Copyright © 2026 Olaf Monien',166,10);
+    Line(L('MIT License   ·   Lizenztext in LICENSE','MIT License   ·   See LICENSE for details'),192,10);
+    WebLink('github.com/omonien/MacKeyboard','https://github.com/omonien/MacKeyboard',222);
+    Line('Made with Delphi',253,9);
     CloseButton := TButton.Create(D);
     CloseButton.Parent := D;
     CloseButton.SetBounds(150,282,140,38);
-    CloseButton.Caption := 'Schließen';
+    CloseButton.Caption := L('Schließen','Close');
     CloseButton.Cancel := True;
     CloseButton.Default := True;
     CloseButton.ModalResult := mrOk;
-    D.ShowModal;
+    if not FindCmdLineSwitch('test') then D.ShowModal;
   finally
     D.Free;
   end;
@@ -331,11 +364,11 @@ begin
     else Missing := Missing+' '+Symbols[I];
   end;
   ToggleItem.Checked := EnabledBox.Checked;
-  if EnabledBox.Checked then Status.Caption := Format('%d Kürzel aktiv.',[Count])
-  else Status.Caption := 'Pausiert. Windows verwendet die normale Belegung.';
-  if Missing <> '' then Status.Caption := Status.Caption+' Bereits belegt:'+Missing;
+  if EnabledBox.Checked then Status.Caption := Format(L('%d Kürzel aktiv.','Active shortcuts: %d'),[Count])
+  else Status.Caption := L('Pausiert. Windows verwendet die normale Belegung.','Paused. Windows uses its normal keyboard layout.');
+  if Missing <> '' then Status.Caption := Status.Caption+L(' Bereits belegt:',' Already in use:')+Missing;
   if EnabledBox.Checked and (Count = 0) and (Missing = '') then
-    Status.Caption := 'Keine Kürzel aktiv. Anlernen wählen oder Haken setzen.';
+    Status.Caption := L('Keine Kürzel aktiv. Unter Tastatur anlernen oder Haken setzen.','No shortcuts enabled. Select Keyboard → Learn shortcuts or check a box.');
   Tray.Hint := 'MacKeyboard · '+Profile.Text+' · '+Status.Caption;
   if Sender = nil then Exit;
   R := TRegistry.Create;
@@ -365,7 +398,7 @@ begin
   I := Msg.WParam;
   if (I < 1) or (I > Length(KeysDE)) then Exit;
   if EnabledBox.Checked and (Bindings[I] <> 0) and Choices[I].Checked and not EmitSymbol(Symbols[I]) then
-    Status.Caption := 'SendInput fehlgeschlagen. Berechtigungen der Ziel-App prüfen.';
+    Status.Caption := L('SendInput fehlgeschlagen. Berechtigungen der Ziel-App prüfen.','SendInput failed. Check the permissions of the target app.');
 end;
 
 procedure TKeyboardForm.ChangeStartup(Sender: TObject);
@@ -420,6 +453,10 @@ begin
   inherited;
 end;
 end.
+
+
+
+
 
 
 
